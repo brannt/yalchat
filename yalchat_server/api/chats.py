@@ -10,6 +10,25 @@ from yalchat_server import deps, services, types
 router = APIRouter()
 
 
+@router.get("/models")
+async def get_models(
+    user: deps.AuthenticatedUserDep,
+) -> list[str]:
+    """
+    Get available models.
+    """
+    # Return a list of commonly used models
+    # You can expand this list or make it configurable
+    return [
+        "ollama_chat/phi3",
+        "ollama_chat/llama3.2",
+        "ollama_chat/qwen2.5",
+        "gpt-4o",
+        "gpt-4o-mini",
+        "claude-3-5-sonnet-20241022",
+    ]
+
+
 class CreateChatRequest(BaseModel):
     model: str
     first_message: str | None = None

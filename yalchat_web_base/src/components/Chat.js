@@ -7,6 +7,7 @@ import {
   readChatResponse,
 } from "../api/chatReader";
 import { createChat, getChat } from "../api/chats";
+import { getModels } from "../api/models";
 
 import "./Chat.css";
 import SendIcon from "./icons8-send-30.png";
@@ -24,7 +25,22 @@ function Chat({ chatId, onNewChat }) {
   const [isResponseInProgress, setIsResponseInProgress] = useState(false);
   const [reader, setReader] = useState(null);
   const [error, setError] = useState(null);
+  const [availableModels, setAvailableModels] = useState([]);
+  const [selectedModel, setSelectedModel] = useState(config.DEFAULT_MODEL);
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const models = await getModels();
+        setAvailableModels(models);
+      } catch (error) {
+        console.error("Failed to fetch models:", error);
+        setAvailableModels([config.DEFAULT_MODEL]);
+      }
+    })();
+  }, []);
+
   useEffect(() => {
     if (chatId && chatId !== "new" && chatId !== "private") {
       (async () => {
@@ -35,12 +51,13 @@ function Chat({ chatId, onNewChat }) {
           model: chat.model,
           tags: chat.tags,
         });
+        setSelectedModel(chat.model);
       })();
     } else {
       setMessages([]);
       setChatMetadata({
         title: "New Chat",
-        model: config.DEFAULT_MODEL,
+        model: selectedModel,
         tags: chatId === "private" ? ["private"] : [],
       });
     }
@@ -67,7 +84,7 @@ function Chat({ chatId, onNewChat }) {
 
     try {
       if (!chatId || chatId === "new") {
-        const newChat = await createChat(config.DEFAULT_MODEL, inputText);
+        const newChat = await createChat(selectedModel, inputText);
         setChatMetadata({
           title: newChat.title,
           model: newChat.model,
@@ -138,6 +155,29 @@ function Chat({ chatId, onNewChat }) {
           ))}
         </ul>
       </header>
+
+      {(!chatId || chatId === "new" || chatId === "private") && (
+        <div className="box">
+          <div className="field">
+            <label className="label">Select Model</label>
+            <div className="control">
+              <div className="select is-fullwidth">
+                <select
+                  value={selectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                  disabled={isResponseInProgress}
+                >
+                  {availableModels.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="message-body container is-flex is-flex-direction-column">
         {messages && messages.length === 0 ? (
